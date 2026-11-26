@@ -29,8 +29,12 @@ The preloaded dataset is the FMHA BF16 forward result on the Intel Arc Pro B70:
 
 `https://yiliu30.github.io/xsight/`
 
-The hosted app is static and client-side. Files you open never leave the
-browser.
+Open it like `ui.perfetto.dev`: load the page once, then point it at your own
+result. The hosted app is fully static and client-side, so files you open never
+leave the browser and there is no backend to upload to.
+
+GitHub Pages serves `main` directly (no build step, `.nojekyll` set), so a push
+to `main` is the deploy.
 
 ## Open a local result
 
