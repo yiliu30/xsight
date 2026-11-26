@@ -25,6 +25,27 @@ The preloaded dataset is the FMHA BF16 forward result on the Intel Arc Pro B70:
 - 209,599 hot-loop samples
 - Top instruction: `0x19cd0` `sync.bar 0x0` (9.0%, Synchronization)
 
+## Hosted app
+
+`https://yiliu30.github.io/xsight/`
+
+The hosted app is static and client-side. Files you open never leave the
+browser.
+
+## Open a local result
+
+- Drop a `stall_asm.csv` anywhere on the page.
+- Drop a folder that contains `stall_asm.csv` or `fmha_stall_asm.js`.
+- Click **Open VTune folder** and select the result directory.
+- Click **Open stall_asm.csv** to select a single export.
+
+No upload is performed; the browser reads the selected files locally.
+
+The folder picker looks for `stall_asm.csv`, `fmha_stall_asm.csv`, or
+`fmha_stall_asm.js`. It does not yet parse the binary `.vtune`
+SQLite/`.lzm` result directly; export `stall_asm.csv` into the result folder
+first (see below). If only `sqlite-db/dicer.db` is found, the app says so.
+
 ## Run
 
 The app is static. From this directory:
@@ -37,6 +58,11 @@ Then open `http://localhost:8765/`.
 
 `index.html` also works from `file://` because the dataset is embedded as
 `data/fmha_stall_asm.js`; no fetch is required.
+
+## Privacy
+
+All parsing happens in the browser. The app has no backend and makes no
+requests with your opened files.
 
 ## Theme
 

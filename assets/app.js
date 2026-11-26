@@ -772,6 +772,109 @@
     renderAll();
   }
 
+  function applyLoadedData(data, label) {
+    state.data = data;
+    state.selected = null;
+    state.sortKey = 'total';
+    state.sortDir = 'desc';
+    state.search = '';
+    state.reason = 'all';
+    state.cls = 'all';
+    state.loopOnly = !!(data.meta && data.meta.hotLoop);
+    state.nonzeroOnly = true;
+    state.limit = 500;
+    $('search').value = '';
+    $('fileStatus').textContent = label;
+    renderAll();
+  }
+
+  function basename(path) {
+    return String(path || '').split('/').pop() || 'loaded';
+  }
+
+  function toEntries(files) {
+    return Array.from(files || []).map((f) => ({ file: f, path: f.webkitRelativePath || f.name }));
+  }
+
+  async function readDirectory(handle, prefix = '') {
+    const out = [];
+    for await (const [name, entry] of handle.entries()) {
+      if (entry.kind === 'file') out.push({ file: await entry.getFile(), path: prefix + name });
+      else if (entry.kind === 'directory') out.push(...await readDirectory(entry, prefix + name + '/'));
+    }
+    return out;
+  }
+
+  async function scanEntry(entry, prefix = '') {
+    if (!entry) return [];
+    if (entry.isFile) {
+      const file = await new Promise((resolve, reject) => entry.file(resolve, reject));
+      return [{ file, path: prefix + (entry.name || file.name) }];
+    }
+    if (entry.isDirectory) {
+      const reader = entry.createReader();
+      const out = [];
+      let batch = [];
+      do {
+        batch = await new Promise((resolve, reject) => reader.readEntries(resolve, reject));
+        for (const child of batch) out.push(...await scanEntry(child, prefix + entry.name + '/'));
+      } while (batch.length);
+      return out;
+    }
+    return [];
+  }
+
+  async function loadFromEntries(entries) {
+    if (!entries || !entries.length) {
+      $('fileStatus').textContent = 'No files found.';
+      return;
+    }
+    const csv = entries.find((e) => /(^|\/)stall_asm\.csv$/i.test(e.path))
+      || entries.find((e) => /(^|\/)[^/]*stall[^/]*asm[^/]*\.csv$/i.test(e.path))
+      || entries.find((e) => /\.csv$/i.test(e.path) && /fmha_stall_asm/i.test(e.path));
+    const dataJs = entries.find((e) => /(^|\/)fmha_stall_asm\.js$/i.test(e.path))
+      || entries.find((e) => /\.js$/i.test(e.path) && /fmha_stall_asm/i.test(e.path));
+    try {
+      if (csv) {
+        const text = await csv.file.text();
+        const loaded = buildLoadedData(text, basename(csv.path));
+        applyLoadedData(loaded, `loaded: ${csv.path} · ${loaded.rows.length} instr`);
+        return;
+      }
+      if (dataJs) {
+        const text = await dataJs.file.text();
+        const match = text.match(/window\.VTUNE_DATA\s*=\s*(\{[\s\S]*\});?\s*$/);
+        if (!match) throw new Error('not an xsight dataset');
+        const data = JSON.parse(match[1]);
+        if (!data.meta || !Array.isArray(data.rows)) throw new Error('invalid xsight dataset');
+        applyLoadedData(data, `loaded: ${dataJs.path} · ${data.rows.length} instr`);
+        return;
+      }
+      if (entries.some((e) => /(^|\/)sqlite-db\/dicer\.db$/i.test(e.path))) {
+        $('fileStatus').textContent = 'Found a .vtune database. This browser build needs the exported stall_asm.csv; see README.';
+        return;
+      }
+      $('fileStatus').textContent = 'No stall_asm.csv found in the selected folder.';
+    } catch (err) {
+      $('fileStatus').textContent = `load failed: ${err.message}`;
+    }
+  }
+
+  async function openFolder() {
+    if ('showDirectoryPicker' in window) {
+      try {
+        const dir = await window.showDirectoryPicker({ mode: 'read' });
+        $('fileStatus').textContent = 'scanning folder…';
+        await loadFromEntries(await readDirectory(dir));
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+        $('fileStatus').textContent = `folder open failed: ${err.message}`;
+      }
+      return;
+    }
+    $('folderInput').click();
+  }
+
   // Events
   $('reasonFilter').addEventListener('change', (e) => {
     state.reason = e.target.value;
@@ -854,25 +957,53 @@
       renderDetail();
     });
   }
-  $('fileInput').addEventListener('change', async (e) => {
-    const file = e.target.files && e.target.files[0];
-    if (!file) return;
+  $('fileInput').addEventListener('change', (e) => {
+    const entries = toEntries(e.target.files);
+    e.target.value = '';
+    if (entries.length) loadFromEntries(entries);
+  });
+  $('folderInput').addEventListener('change', (e) => {
+    const entries = toEntries(e.target.files);
+    e.target.value = '';
+    if (entries.length) loadFromEntries(entries);
+  });
+  $('openFolderBtn').addEventListener('click', openFolder);
+
+  let dragDepth = 0;
+  const hasFiles = (e) => e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files');
+  const showDrop = (show) => { $('dropOverlay').hidden = !show; };
+  window.addEventListener('dragenter', (e) => {
+    if (!hasFiles(e)) return;
+    e.preventDefault();
+    dragDepth += 1;
+    showDrop(true);
+  });
+  window.addEventListener('dragover', (e) => {
+    if (hasFiles(e)) e.preventDefault();
+  });
+  window.addEventListener('dragleave', (e) => {
+    if (dragDepth === 0) return;
+    e.preventDefault();
+    dragDepth = Math.max(0, dragDepth - 1);
+    if (dragDepth === 0) showDrop(false);
+  });
+  window.addEventListener('drop', async (e) => {
+    if (!hasFiles(e)) return;
+    e.preventDefault();
+    dragDepth = 0;
+    showDrop(false);
+    const dt = e.dataTransfer;
     try {
-      const text = await file.text();
-      const loaded = buildLoadedData(text, file.name);
-      state.data = loaded;
-      state.selected = null;
-      state.sortKey = 'total';
-      state.sortDir = 'desc';
-      state.search = '';
-      state.reason = 'all';
-      state.cls = 'all';
-      state.loopOnly = false;
-      state.nonzeroOnly = true;
-      state.limit = 500;
-      $('search').value = '';
-      $('fileStatus').textContent = `loaded: ${file.name} · ${loaded.rows.length} instr`;
-      renderAll();
+      const items = Array.from(dt.items || []).filter((i) => i.kind === 'file');
+      let entries = [];
+      if (items.length && items[0].webkitGetAsEntry) {
+        for (const item of items) {
+          const entry = item.webkitGetAsEntry();
+          if (entry) entries.push(...await scanEntry(entry));
+        }
+      }
+      if (!entries.length) entries = toEntries(dt.files);
+      await loadFromEntries(entries);
     } catch (err) {
       $('fileStatus').textContent = `load failed: ${err.message}`;
     }

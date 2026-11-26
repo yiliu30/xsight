@@ -15,14 +15,25 @@
     <h1>Instruction-level <span class="grad">stall</span> inspector.</h1>
     <p class="lede" id="lede">FMHA BF16 forward — batch 1, 12 heads, seq 75,600, hdim 128. Per-instruction EUSS stall samples from VTune.</p>
     <div class="actions">
-      <label class="btn primary">Load stall_asm.csv<input id="fileInput" type="file" accept=".csv,.tsv,text/csv,text/tab-separated-values" /></label>
+      <label class="btn primary">Open stall_asm.csv<input id="fileInput" type="file" accept=".csv,.tsv,text/csv,text/tab-separated-values" /></label>
+      <button id="openFolderBtn" class="btn" type="button">Open VTune folder</button>
+      <input id="folderInput" type="file" webkitdirectory multiple hidden />
       <button id="resetBtn" class="btn ghost" type="button">Reset to FMHA</button>
       <button id="themeBtn" class="btn ghost" type="button">◐ Dark</button>
       <button id="printBtn" class="btn ghost" type="button">Print / PDF</button>
       <span class="file-status" id="fileStatus">preloaded: fmha_stall_asm.csv</span>
     </div>
+    <p class="privacy" id="privacy">Local-only: files are parsed in your browser and never uploaded.</p>
   </div>
 </header>
+
+<div class="drop-overlay" id="dropOverlay" hidden>
+  <div class="drop-card">
+    <div class="kicker">drop to open</div>
+    <h2>Drop a <code>stall_asm.csv</code> or a VTune result folder</h2>
+    <p>Everything stays in your browser. Nothing is uploaded.</p>
+  </div>
+</div>
 
 <main class="wrap">
   <section class="summary-grid" id="summaryCards" aria-label="Summary"></section>
