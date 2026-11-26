@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Source column arrow — alignment sample</title>
+<style>
+  :root {
+    --bg: #2a2a2a;
+    --panel: #353535;
+    --panel2: #3f3f3f;
+    --line: #505050;
+    --text: #fcfcfc;
+    --muted: #b8b8b8;
+    --faint: #8a8a8a;
+    --red: #e61b1b;
+    --red2: #ff4648;
+    --violet: #c665d4;
+    --blue: #377eb8;
+    --blue2: #2c546f;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--sans); -webkit-font-smoothing: antialiased; }
+  .wrap { width: min(1120px, calc(100% - 36px)); margin: 0 auto; }
+  header { padding: 38px 0 20px; border-bottom: 1px solid var(--line); }
+  .eyebrow { color: var(--red2); font-family: var(--mono); font-size: .7rem; letter-spacing: .14em; text-transform: uppercase; }
+  h1 { margin: 10px 0 10px; font-size: clamp(1.7rem, 3.3vw, 2.6rem); letter-spacing: -.04em; line-height: 1.05; }
+  .lede { max-width: 900px; margin: 0; color: var(--muted); font-size: .98rem; line-height: 1.6; }
+  h2 { margin: 0 0 6px; font-size: 1.05rem; letter-spacing: -.01em; }
+  .kicker { color: var(--blue); font-family: var(--mono); font-size: .67rem; letter-spacing: .13em; text-transform: uppercase; }
+  section { padding: 22px 0 6px; }
+  .grid { display: grid; gap: 14px; }
+  .specimens { grid-template-columns: repeat(4, 1fr); }
+  .card { border: 1px solid var(--line); background: var(--panel); border-radius: 4px; padding: 16px; }
+  .card h3 { margin: 0 0 4px; font-size: .88rem; }
+  .card p { margin: 0; color: var(--muted); font-size: .76rem; line-height: 1.45; }
+  .specimen { display: flex; align-items: center; gap: 14px; margin: 14px 0 12px; min-height: 58px; }
+  .arrow-lg { width: 28px; height: 56px; color: var(--red); flex: none; }
+  .arrow-md { width: 18px; height: 36px; color: var(--red); flex: none; }
+  .arrow-sm { width: 12px; height: 24px; color: var(--red); flex: none; vertical-align: middle; }
+  .arrow-ex { width: 28px; height: 20px; color: var(--red); flex: none; }
+  .arrow-ex-sm { width: 18px; height: 14px; color: var(--red); flex: none; vertical-align: middle; }
+  .dash { color: var(--faint); font-family: var(--mono); font-size: 1.2rem; }
+  .row-sample { display: flex; align-items: center; gap: 7px; font-family: var(--mono); font-size: .74rem; }
+  .addr { color: #8fd3ff; }
+  .reg { color: var(--muted); }
+  .mono { font-family: var(--mono); }
+  .two { grid-template-columns: 1fr 1fr; align-items: start; }
+  .panel { border: 1px solid var(--line); background: var(--panel); border-radius: 4px; padding: 16px; }
+  .panel-head { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; margin-bottom: 10px; }
+  .tag { font-family: var(--mono); font-size: .66rem; color: var(--faint); }
+  table { width: 100%; border-collapse: collapse; font-size: .74rem; }
+  th { text-align: left; color: var(--faint); font-family: var(--mono); font-size: .63rem; letter-spacing: .08em; text-transform: uppercase; padding: 8px 7px; border-bottom: 1px solid var(--line); }
+  td { padding: 9px 7px; border-bottom: 1px solid #454545; vertical-align: middle; }
+  td.instr { font-family: var(--mono); color: #d8d8d8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 420px; }
+  td.src { white-space: nowrap; font-family: var(--mono); font-size: .7rem; }
+  .src-link { display: inline-flex; align-items: center; gap: 4px; color: var(--red2); }
+  .src-link .reg { color: var(--muted); }
+  .src-none { color: var(--faint); }
+  .src-ext { color: var(--red2); }
+  .gutter-demo { position: relative; border: 1px solid var(--line); background: var(--blue2); border-radius: 4px; overflow: hidden; }
+  .gutter-rows { position: relative; z-index: 2; }
+  .grow { display: grid; grid-template-columns: 1fr 120px; border-bottom: 1px solid rgba(255,255,255,.10); min-height: 34px; align-items: center; }
+  .grow:last-child { border-bottom: 0; }
+  .ginstr { padding: 0 10px; font-family: var(--mono); font-size: .72rem; color: #f0f0f0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ggutter { height: 34px; border-left: 1px solid rgba(255,255,255,.18); position: relative; }
+  .glabel { position: absolute; left: 5px; top: 4px; font-family: var(--mono); font-size: .6rem; color: rgba(255,255,255,.72); }
+  .gutter-svg { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 3; pointer-events: none; }
+  .lane { stroke: rgba(255,255,255,.55); stroke-width: 1; }
+  .dep-path-red { fill: none; stroke: var(--red); stroke-width: 2; }
+  .dep-path-violet { fill: none; stroke: var(--violet); stroke-width: 2; }
+  .dep-head-red { fill: var(--red); }
+  .dep-head-violet { fill: var(--violet); }
+  .legend { display: flex; flex-wrap: wrap; gap: 16px; color: var(--muted); font-size: .73rem; margin-top: 10px; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .swatch { width: 16px; height: 0; border-top: 2px solid var(--red); display: inline-block; }
+  .swatch.v { border-color: var(--violet); }
+  .swatch.w { border-color: rgba(255,255,255,.55); }
+  .question { border-left: 3px solid var(--red); background: #303030; padding: 13px 15px; margin-top: 18px; border-radius: 2px; }
+  .question h3 { margin: 0 0 7px; font-size: .85rem; }
+  .question ol { margin: 0; padding-left: 20px; color: var(--muted); font-size: .8rem; line-height: 1.65; }
+  .question code { font-family: var(--mono); color: #d8d8d8; }
+  footer { color: var(--faint); font-size: .72rem; line-height: 1.6; padding: 26px 0 44px; }
+  @media (max-width: 900px) { .specimens { grid-template-columns: repeat(2, 1fr); } .two { grid-template-columns: 1fr; } }
+  @media (max-width: 560px) { .specimens { grid-template-columns: 1fr; } .wrap { width: calc(100% - 22px); } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="arrow-up" viewBox="0 0 20 40">
+      <path d="M4 36 H10 V14" fill="none" stroke="currentColor" stroke-width="2" />
+      <path d="M4 14 L10 4 L16 14 Z" fill="currentColor" />
+    </symbol>
+    <symbol id="arrow-down" viewBox="0 0 20 40">
+      <path d="M4 4 H10 V26" fill="none" stroke="currentColor" stroke-width="2" />
+      <path d="M4 26 L10 36 L16 26 Z" fill="currentColor" />
+    </symbol>
+    <symbol id="arrow-ext" viewBox="0 0 28 20">
+      <path d="M26 10 H9" fill="none" stroke="currentColor" stroke-width="2" />
+      <path d="M9 4 L1 10 L9 16 Z" fill="currentColor" />
+    </symbol>
+  </defs>
+</svg>
+
+<div class="wrap">
+  <header>
+    <div class="eyebrow">Alignment sample · source / scoreboard dependency</div>
+    <h1>Which arrow shape should the Source column use?</h1>
+    <p class="lede">The Nsight Compute screenshot uses a dependency gutter with white lane guides and large filled triangular arrowheads. Below are two adaptations: <strong>A</strong> a per-row arrow inside the Stalls per instruction table, and <strong>B</strong> a dedicated dependency gutter column.</p>
+  </header>
+
+  <section>
+    <div class="kicker">arrow geometry</div>
+    <h2>Specimens</h2>
+    <div class="grid specimens">
+      <article class="card">
+        <h3>Producer above</h3>
+        <p>Arrow points up toward the producer row.</p>
+        <div class="specimen">
+          <svg class="arrow-lg" aria-hidden="true"><use href="#arrow-up" /></svg>
+          <div>
+            <div class="row-sample"><svg class="arrow-sm" aria-hidden="true"><use href="#arrow-up" /></svg><span class="addr">0x19b68</span><span class="reg">r8</span></div>
+            <div class="tag">actual table size</div>
+          </div>
+        </div>
+      </article>
+      <article class="card">
+        <h3>Producer below</h3>
+        <p>Arrow points down toward the producer row.</p>
+        <div class="specimen">
+          <svg class="arrow-lg" aria-hidden="true"><use href="#arrow-down" /></svg>
+          <div>
+            <div class="row-sample"><svg class="arrow-sm" aria-hidden="true"><use href="#arrow-down" /></svg><span class="addr">0x19b68</span><span class="reg">r8</span></div>
+            <div class="tag">actual table size</div>
+          </div>
+        </div>
+      </article>
+      <article class="card">
+        <h3>External producer</h3>
+        <p>Producer is outside the current table / hot loop.</p>
+        <div class="specimen">
+          <svg class="arrow-ex" aria-hidden="true"><use href="#arrow-ext" /></svg>
+          <div>
+            <div class="row-sample"><svg class="arrow-ex-sm" aria-hidden="true"><use href="#arrow-ext" /></svg><span class="addr">ext 0x175a0</span><span class="reg">r10</span></div>
+            <div class="tag">actual table size</div>
+          </div>
+        </div>
+      </article>
+      <article class="card">
+        <h3>No dependency</h3>
+        <p>No source register/predicate producer resolved.</p>
+        <div class="specimen">
+          <span class="dash">—</span>
+          <div>
+            <div class="row-sample"><span class="src-none">—</span></div>
+            <div class="tag">actual table size</div>
+          </div>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section>
+    <div class="kicker">option A</div>
+    <h2>Per-row arrow in the Stalls per instruction table</h2>
+    <div class="panel">
+      <div class="panel-head"><span class="tag">Source column</span><span class="tag">direction follows current table sort</span></div>
+      <table>
+        <thead><tr><th>Address</th><th>Instruction</th><th>Source</th></tr></thead>
+        <tbody>
+          <tr><td class="mono addr">0x19b68</td><td class="instr">MAD r8, r66, r12, r7</td><td class="src"><span class="src-none">—</span></td></tr>
+          <tr><td class="mono addr">0x19b98</td><td class="instr">MOV r11, r8</td><td class="src"><span class="src-link"><svg class="arrow-sm" aria-hidden="true"><use href="#arrow-up" /></svg>0x19b68 <span class="reg">r8</span></span></td></tr>
+          <tr><td class="mono addr">0x19cd0</td><td class="instr">sync.bar 0x0</td><td class="src"><span class="src-none">—</span></td></tr>
+          <tr><td class="mono addr">0x17a80</td><td class="instr">send.ugm r10 r20 …</td><td class="src"><span class="src-link"><svg class="arrow-ex-sm" aria-hidden="true"><use href="#arrow-ext" /></svg>ext 0x175a0 <span class="reg">r10</span></span></td></tr>
+          <tr><td class="mono addr">0x19b40</td><td class="instr">MAD r7, …</td><td class="src"><span class="src-link"><svg class="arrow-sm" aria-hidden="true"><use href="#arrow-down" /></svg>0x19b68 <span class="reg">r7</span></span></td></tr>
+        </tbody>
+      </table>
+      <div class="legend">
+        <span><i class="swatch"></i>SBID dependency</span>
+        <span><i class="swatch w"></i>lane guides</span>
+        <span>big filled head + thin shaft</span>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="kicker">option B</div>
+    <h2>Dedicated Nsight-style dependency gutter</h2>
+    <div class="grid two">
+      <div class="panel">
+        <div class="panel-head"><span class="tag">instructions</span><span class="tag">gutter →</span></div>
+        <div class="gutter-demo">
+          <svg class="gutter-svg" viewBox="0 0 520 204" preserveAspectRatio="none" aria-hidden="true">
+            <line class="lane" x1="400" y1="0" x2="400" y2="204" />
+            <line class="lane" x1="440" y1="0" x2="440" y2="204" />
+            <line class="lane" x1="480" y1="0" x2="480" y2="204" />
+            <path class="dep-path-red" d="M402 136 H440 V34" />
+            <path class="dep-head-red" d="M428 34 L440 14 L452 34 Z" />
+            <path class="dep-path-violet" d="M402 170 H480 V68" />
+            <path class="dep-head-violet" d="M468 68 L480 48 L492 68 Z" />
+            <text x="405" y="30" fill="#ffb0b0" font-family="ui-monospace, monospace" font-size="9">$28</text>
+            <text x="445" y="64" fill="#e6b0ef" font-family="ui-monospace, monospace" font-size="9">$11</text>
+          </svg>
+          <div class="gutter-rows">
+            <div class="grow"><div class="ginstr">0x19b68  MAD r8, r66, r12, r7</div><div class="ggutter"><span class="glabel">lane</span></div></div>
+            <div class="grow"><div class="ginstr">0x19b78  MOV r10, r8</div><div class="ggutter"></div></div>
+            <div class="grow"><div class="ginstr">0x19b88  send.ugm r10 …</div><div class="ggutter"></div></div>
+            <div class="grow"><div class="ginstr">0x19b98  MOV r11, r8   ← consumer</div><div class="ggutter"></div></div>
+            <div class="grow"><div class="ginstr">0x19ba8  MAD r12, …</div><div class="ggutter"></div></div>
+            <div class="grow"><div class="ginstr">0x19bb8  send.ugm r12 …  ← consumer</div><div class="ggutter"></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="panel">
+        <h3 style="margin:0 0 8px;font-size:.9rem">What the Nsight sample shows</h3>
+        <p style="margin:0 0 10px;color:var(--muted);font-size:.8rem;line-height:1.6">A persistent gutter to the right of the SASS. White vertical lane guides mark scoreboard slots. A consumer row connects horizontally into a lane, the lane runs vertically, and a large filled triangular arrowhead lands on the producer row.</p>
+        <div class="legend" style="flex-direction:column;align-items:flex-start;gap:8px">
+          <span><i class="swatch"></i>consumer → producer</span>
+          <span><i class="swatch w"></i>scoreboard lane guides</span>
+          <span>arrows can cross many rows</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="question">
+      <h3>Please confirm the alignment</h3>
+      <ol>
+        <li>Arrow shape: thin shaft + <strong>large filled triangular head</strong>, as in the specimens?</li>
+        <li>Placement: <strong>Option A</strong> per-row Source cell, or <strong>Option B</strong> dedicated gutter column?</li>
+        <li>Direction: up/down based on the producer’s row in the current sort; <code>ext</code> when outside the table?</li>
+        <li>Multiple producers: show the primary arrow + <code>+N</code>, with all producers in the detail panel?</li>
+        <li>Color: keep red for SBID arrows (as Nsight) or use the viewer’s accent?</li>
+      </ol>
+    </div>
+  </section>
+
+  <footer>
+    Sample file: <span class="mono">docs/source-arrow-sample.html</span><br />
+    Reference: Nsight Compute Source page, “Scoreboard Dependencies” view.
+  </footer>
+</div>
+</body>
+</html>

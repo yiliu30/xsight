@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>VTune Instruction Stall Inspector</title>
+<link rel="stylesheet" href="assets/styles.css" />
+</head>
+<body data-theme="light">
+<div class="ambient" aria-hidden="true"></div>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="eyebrow"><span class="dot" aria-hidden="true"></span> VTune · EuStallSampling · Intel Arc Pro B70</div>
+    <h1>Instruction-level <span class="grad">stall</span> inspector.</h1>
+    <p class="lede" id="lede">FMHA BF16 forward — batch 1, 12 heads, seq 75,600, hdim 128. Per-instruction EUSS stall samples from VTune.</p>
+    <div class="actions">
+      <label class="btn primary">Load stall_asm.csv<input id="fileInput" type="file" accept=".csv,.tsv,text/csv,text/tab-separated-values" /></label>
+      <button id="resetBtn" class="btn ghost" type="button">Reset to FMHA</button>
+      <button id="themeBtn" class="btn ghost" type="button">◐ Dark</button>
+      <button id="printBtn" class="btn ghost" type="button">Print / PDF</button>
+      <span class="file-status" id="fileStatus">preloaded: fmha_stall_asm.csv</span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="summary-grid" id="summaryCards" aria-label="Summary"></section>
+
+  <section class="grid two">
+    <article class="panel">
+      <div class="panel-head">
+        <div>
+          <div class="kicker">stall reasons</div>
+          <h2 id="reasonTitle">Hot-loop breakdown</h2>
+        </div>
+        <span class="badge" id="reasonScope">hot loop</span>
+      </div>
+      <div id="reasonChart" class="chart"></div>
+      <p class="hint">Multiple reasons can qualify in the same cycle; shares do not sum to 100%.</p>
+    </article>
+
+    <article class="panel">
+      <div class="panel-head">
+        <div>
+          <div class="kicker">instruction classes</div>
+          <h2>Samples by class</h2>
+        </div>
+      </div>
+      <div id="classChart" class="chart"></div>
+      <p class="hint">Class is derived from the SASS mnemonic.</p>
+    </article>
+  </section>
+
+  <section class="panel map-panel">
+    <div class="panel-head">
+      <div>
+        <div class="kicker">address map</div>
+        <h2>Stall density across the hot loop</h2>
+      </div>
+      <span class="badge" id="mapScope">0x179a0 – 0x19d60</span>
+    </div>
+    <div class="legend" id="legend"></div>
+    <div class="stallmap-wrap"><div class="stallmap" id="stallMap"></div></div>
+    <div class="axis"><span id="axisStart">0x179a0</span><span id="axisEnd">0x19d60</span></div>
+    <p class="hint">Bar height is samples; color is the dominant reason. Click a bar to inspect the instruction.</p>
+  </section>
+
+  <section class="grid main-grid">
+    <article class="panel table-panel">
+      <div class="panel-head">
+        <div>
+          <div class="kicker">instruction table</div>
+          <h2>Stalls per instruction</h2>
+        </div>
+        <span class="badge" id="rowCount">0 rows</span>
+      </div>
+
+      <div class="controls">
+        <input id="search" type="search" placeholder="Search address or instruction..." />
+        <select id="reasonFilter" aria-label="Reason filter"></select>
+        <select id="classFilter" aria-label="Class filter"></select>
+        <label class="toggle"><input id="loopOnly" type="checkbox" checked /> Hot loop only</label>
+        <label class="toggle"><input id="nonzeroOnly" type="checkbox" checked /> Non-zero only</label>
+        <select id="limitSelect" aria-label="Row limit">
+          <option value="200">200 rows</option>
+          <option value="500" selected>500 rows</option>
+          <option value="1000">1000 rows</option>
+          <option value="0">All rows</option>
+        </select>
+        <button id="jumpMaxBtn" class="btn compact" type="button" title="Jump to the highest-stall instruction in the current filter">▲ Biggest</button>
+        <button id="jumpSmallerBtn" class="btn compact" type="button" title="Jump to the next smaller hotspot in the current filter (wraps to biggest)">▼ Smaller</button>
+      </div>
+
+      <div class="table-wrap">
+        <table id="stallTable">
+          <thead>
+            <tr>
+              <th data-key="addrInt">Address</th>
+              <th data-key="asm">Instruction</th>
+              <th data-key="cls">Class</th>
+              <th data-key="live" class="num" title="Unique rN GRF bases live before the instruction (conservative SASS liveness)">Live GRF</th>
+              <th data-key="total" class="num">Samples</th>
+              <th data-key="share" class="num">Share</th>
+              <th data-key="dom">Dominant</th>
+              <th data-key="r.SBID" class="num">SBID</th>
+              <th data-key="r.Synchronization" class="num">Sync</th>
+              <th data-key="r.Dist or Acc" class="num">Dist/Acc</th>
+              <th data-key="r.Pipe" class="num">Pipe</th>
+              <th data-key="r.Send" class="num">Send</th>
+              <th data-key="r.Instruction Fetch" class="num">IFetch</th>
+              <th data-key="r.Active" class="num">Active</th>
+              <th data-key="dep" class="gutter-head" title="Arrow points to the producer row; ext = producer outside the visible table">Dependencies</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+      <p class="hint" id="tableNote"></p>
+    </article>
+
+    <aside class="panel detail-panel" id="detailPanel" aria-live="polite">
+      <div class="kicker">selected instruction</div>
+      <div id="detailContent"><p class="muted">Click a bar or a table row to inspect one instruction.</p></div>
+    </aside>
+  </section>
+</main>
+
+<footer class="wrap">
+  <p id="footerText">Source: VTune 2026.3 gpu-hotspots / EuStallSampling · fmha_stall_asm.csv</p>
+</footer>
+
+<script src="data/fmha_stall_asm.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
